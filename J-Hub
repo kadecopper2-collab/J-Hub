@@ -1,0 +1,622 @@
+-- Blox Fruits Script Hub
+-- Load Orion Library
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/shlexware/Orion/main/source"))()
+
+local Window = OrionLib:MakeWindow({
+    Name = "Blox Fruits Hub",
+    HidePremium = false,
+    SaveConfig = true,
+    ConfigFolder = "BloxFruitsHub"
+})
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+local RootPart = Character:WaitForChild("HumanoidRootPart")
+
+-- Variables
+local AutoFarm = false
+local AutoQuest = false
+local KillAura = false
+local FruitSniper = false
+local Fly = false
+local Noclip = false
+local ESP = false
+local AutoStats = false
+local AutoRaid = false
+local WalkSpeed = 16
+local JumpPower = 50
+local AuraRange = 30
+local HitboxSize = 10
+local SelectedEnemy = ""
+local SelectedFruit = ""
+local TargetMode = "Closest"
+
+-- Connections table
+local Connections = {}
+
+-- ==================== MAIN TAB ====================
+local MainTab = Window:MakeTab({
+    Name = "⚔️ Auto Farm",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+local FarmSection = MainTab:AddSection({Name = "Level Farming"})
+
+MainTab:AddToggle({
+    Name = "Auto Farm Level",
+    Default = false,
+    Callback = function(val)
+        AutoFarm = val
+        if val then
+            spawn(function()
+                while AutoFarm do
+                    pcall(function()
+                        local level = LocalPlayer.Data.Level.Value
+                        local nearestEnemy = nil
+                        local nearestDist = math.huge
+                        for _, v in pairs(workspace:GetDescendants()) do
+                            if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") then
+                                if v.Humanoid.Health > 0 and v ~= Character then
+                                    local dist = (RootPart.Position - v.HumanoidRootPart.Position).Magnitude
+                                    if dist < nearestDist then
+                                        nearestDist = dist
+                                        nearestEnemy = v
+                                    end
+                                end
+                            end
+                        end
+                        if nearestEnemy then
+                            RootPart.CFrame = nearestEnemy.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3)
+                            firetouchinterest(RootPart, nearestEnemy.HumanoidRootPart, 0)
+                            task.wait(0.1)
+                            firetouchinterest(RootPart, nearestEnemy.HumanoidRootPart, 1)
+                        end
+                    end)
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Accept Quest",
+    Default = false,
+    Callback = function(val)
+        AutoQuest = val
+        if val then
+            spawn(function()
+                while AutoQuest do
+                    pcall(function()
+                        local args = {
+                            [1] = "StartQuest",
+                            [2] = LocalPlayer.Data.Level.Value
+                        }
+                        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer(table.unpack(args))
+                    end)
+                    task.wait(1)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Complete Quest",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EndQuest")
+                    end)
+                    task.wait(1)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Re-take Quest",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("EndQuest")
+                        task.wait(0.5)
+                        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("StartQuest", LocalPlayer.Data.Level.Value)
+                    end)
+                    task.wait(2)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Use Skills (Z,X,C,V,F)",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                local keys = {Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V, Enum.KeyCode.F}
+                while val do
+                    for _, key in pairs(keys) do
+                        pcall(function()
+                            local vInput = Instance.new("InputObject")
+                            vInput.KeyCode = key
+                            vInput.UserInputType = Enum.UserInputType.Keyboard
+                            fireuserinputservice(vInput, false)
+                        end)
+                        task.wait(0.1)
+                    end
+                    task.wait(0.5)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddTextbox({
+    Name = "Farm Selected Enemy",
+    Default = "",
+    TextDisappear = false,
+    Callback = function(val)
+        SelectedEnemy = val
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Farm Selected Enemy",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        for _, v in pairs(workspace:GetDescendants()) do
+                            if v:IsA("Model") and v.Name == SelectedEnemy and v:FindFirstChild("Humanoid") then
+                                if v.Humanoid.Health > 0 then
+                                    RootPart.CFrame = v.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3)
+                                end
+                            end
+                        end
+                    end)
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Farm Nearest Enemy",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        local nearest = nil
+                        local dist = math.huge
+                        for _, v in pairs(workspace:GetDescendants()) do
+                            if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") and v ~= Character then
+                                if v.Humanoid.Health > 0 then
+                                    local d = (RootPart.Position - v.HumanoidRootPart.Position).Magnitude
+                                    if d < dist then
+                                        dist = d
+                                        nearest = v
+                                    end
+                                end
+                            end
+                        end
+                        if nearest then
+                            RootPart.CFrame = nearest.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3)
+                        end
+                    end)
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+})
+
+-- Boss list
+local BossList = {
+    "Gorilla King", "Bobby", "Yeti", "Mob Leader", "Vice Admiral",
+    "Warden", "Chief Warden", "Swan", "Magma Admiral", "Order",
+    "Wysper", "Thunder God", "Greybeard", "Darkbeard", "Saber Expert",
+    "Dragon", "Mihawk", "Dough King", "rip_indra", "Stone", "Island Empress",
+    "Kilo Admiral", "Captain Elephant", "Beautiful Pirate", "Longma"
+}
+
+MainTab:AddDropdown({
+    Name = "Select Boss",
+    Default = "Gorilla King",
+    Options = BossList,
+    Callback = function(val)
+        SelectedEnemy = val
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Farm Selected Boss",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        for _, v in pairs(workspace:GetDescendants()) do
+                            if v:IsA("Model") and v.Name == SelectedEnemy and v:FindFirstChild("Humanoid") then
+                                if v.Humanoid.Health > 0 then
+                                    RootPart.CFrame = v.HumanoidRootPart.CFrame * CFrame.new(0, 0, 5)
+                                    firetouchinterest(RootPart, v.HumanoidRootPart, 0)
+                                    task.wait(0.05)
+                                    firetouchinterest(RootPart, v.HumanoidRootPart, 1)
+                                end
+                            end
+                        end
+                    end)
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+})
+
+-- NPC Control Section
+local NPCSection = MainTab:AddSection({Name = "🧍 NPC Control"})
+
+MainTab:AddToggle({
+    Name = "Bring Mobs",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        for _, v in pairs(workspace:GetDescendants()) do
+                            if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") and v ~= Character then
+                                if v.Humanoid.Health > 0 then
+                                    v.HumanoidRootPart.CFrame = RootPart.CFrame * CFrame.new(0, 0, -3)
+                                end
+                            end
+                        end
+                    end)
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Group Mobs (Stack)",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        for _, v in pairs(workspace:GetDescendants()) do
+                            if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") and v ~= Character then
+                                if v.Humanoid.Health > 0 then
+                                    v.HumanoidRootPart.CFrame = RootPart.CFrame
+                                end
+                            end
+                        end
+                    end)
+                    task.wait(0.05)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Magnet NPC",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        for _, v in pairs(workspace:GetDescendants()) do
+                            if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") and v ~= Character then
+                                if v.Humanoid.Health > 0 then
+                                    local dist = (RootPart.Position - v.HumanoidRootPart.Position).Magnitude
+                                    if dist <= AuraRange then
+                                        v.HumanoidRootPart.CFrame = RootPart.CFrame * CFrame.new(0, 0, -2)
+                                    end
+                                end
+                            end
+                        end
+                    end)
+                    task.wait(0.05)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "No Knockback",
+    Default = false,
+    Callback = function(val)
+        if val then
+            local conn = RunService.Heartbeat:Connect(function()
+                if not val then conn:Disconnect() return end
+                pcall(function()
+                    RootPart.Velocity = Vector3.new(0, RootPart.Velocity.Y, 0)
+                end)
+            end)
+        end
+    end
+})
+
+-- Advanced Farming
+local AdvSection = MainTab:AddSection({Name = "💀 Advanced Farming"})
+
+MainTab:AddToggle({
+    Name = "Fast Attack",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        for _, v in pairs(LocalPlayer.Character:GetDescendants()) do
+                            if v:IsA("Tool") then
+                                local anim = v:FindFirstChildOfClass("Animation")
+                                if anim then
+                                    local track = Humanoid:LoadAnimation(anim)
+                                    track:AdjustSpeed(10)
+                                end
+                            end
+                        end
+                    end)
+                    task.wait(1)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddSlider({
+    Name = "Hitbox Expander",
+    Min = 1,
+    Max = 100,
+    Default = 10,
+    Color = Color3.fromRGB(255, 100, 0),
+    Increment = 1,
+    ValueName = "Size",
+    Callback = function(val)
+        HitboxSize = val
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") then
+                if v ~= Character then
+                    v.HumanoidRootPart.Size = Vector3.new(val, val, val)
+                end
+            end
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Haki (Aura)",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Haki")
+                    end)
+                    task.wait(3)
+                end
+            end)
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Name = "Auto Observation (Ken Haki)",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Ken")
+                    end)
+                    task.wait(3)
+                end
+            end)
+        end
+    end
+})
+
+-- ==================== COMBAT TAB ====================
+local CombatTab = Window:MakeTab({
+    Name = "🔥 Combat",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+local CoreSection = CombatTab:AddSection({Name = "Core Combat"})
+
+CombatTab:AddToggle({
+    Name = "Kill Aura",
+    Default = false,
+    Callback = function(val)
+        KillAura = val
+        if val then
+            spawn(function()
+                while KillAura do
+                    pcall(function()
+                        for _, v in pairs(workspace:GetDescendants()) do
+                            if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") then
+                                if v ~= Character and v.Humanoid.Health > 0 then
+                                    local dist = (RootPart.Position - v.HumanoidRootPart.Position).Magnitude
+                                    if dist <= AuraRange then
+                                        firetouchinterest(RootPart, v.HumanoidRootPart, 0)
+                                        task.wait(0.05)
+                                        firetouchinterest(RootPart, v.HumanoidRootPart, 1)
+                                    end
+                                end
+                            end
+                        end
+                    end)
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+})
+
+CombatTab:AddSlider({
+    Name = "Aura Range",
+    Min = 5,
+    Max = 200,
+    Default = 30,
+    Color = Color3.fromRGB(255, 0, 0),
+    Increment = 5,
+    ValueName = "studs",
+    Callback = function(val)
+        AuraRange = val
+    end
+})
+
+CombatTab:AddDropdown({
+    Name = "Target Mode",
+    Default = "Closest",
+    Options = {"Closest", "All", "Selected"},
+    Callback = function(val)
+        TargetMode = val
+    end
+})
+
+CombatTab:AddToggle({
+    Name = "Auto Click / Auto Attack",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        mouse1click()
+                    end)
+                    task.wait(0.05)
+                end
+            end)
+        end
+    end
+})
+
+CombatTab:AddToggle({
+    Name = "Auto Skill Spam",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                local keys = {Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}
+                while val do
+                    for _, key in pairs(keys) do
+                        pcall(function()
+                            local vInput = Instance.new("InputObject")
+                            vInput.KeyCode = key
+                            vInput.UserInputType = Enum.UserInputType.Keyboard
+                            fireuserinputservice(vInput, false)
+                        end)
+                        task.wait(0.1)
+                    end
+                    task.wait(0.3)
+                end
+            end)
+        end
+    end
+})
+
+-- Defense Section
+local DefenseSection = CombatTab:AddSection({Name = "🛡️ Defense"})
+
+CombatTab:AddToggle({
+    Name = "Auto Dodge (Ken Haki)",
+    Default = false,
+    Callback = function(val)
+        if val then
+            local conn = RunService.Heartbeat:Connect(function()
+                if not val then conn:Disconnect() return end
+                pcall(function()
+                    if Humanoid.Health < Humanoid.MaxHealth * 0.5 then
+                        game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Ken")
+                    end
+                end)
+            end)
+        end
+    end
+})
+
+CombatTab:AddToggle({
+    Name = "Auto Heal",
+    Default = false,
+    Callback = function(val)
+        if val then
+            spawn(function()
+                while val do
+                    pcall(function()
+                        if Humanoid.Health < Humanoid.MaxHealth * 0.4 then
+                            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("Heal")
+                        end
+                    end)
+                    task.wait(0.5)
+                end
+            end)
+        end
+    end
+})
+
+CombatTab:AddToggle({
+    Name = "Anti-Stun",
+    Default = false,
+    Callback = function(val)
+        if val then
+            local conn = RunService.Heartbeat:Connect(function()
+                if not val then conn:Disconnect() return end
+                pcall(function()
+                    Humanoid.PlatformStand = false
+                    Humanoid.Sit = false
+                end)
+            end)
+        end
+    end
+})
+
+CombatTab:AddToggle({
+    Name = "Anti-Knockback",
+    Default = false,
+    Callback = function(val)
+        if val then
+            local conn = RunService.Heartbeat:Connect(function()
+                if not val then conn:Disconnect() return end
+                pcall(function()
+                    RootPart.Velocity = Vector3.new(0, RootPart.Velocity.Y, 0)
+                end)
+            end)
+        end
+    end
+})
+
+-- Targeting S
